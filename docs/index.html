@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>canlab - a CAN bus as a fixed-priority scheduler</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0 auto; max-width: 62rem; padding: 3rem 1.5rem 6rem;
+         font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: #1a1a1a; background: #fdfdfb; }
+  h1 { font-size: 2rem; margin: 0 0 .4rem; letter-spacing: -.02em; }
+  h1 span { color: #888; font-weight: 400; }
+  p.lede { font-size: 1.1rem; color: #333; margin: 0 0 2.5rem; }
+  h2 { font-size: 1.35rem; margin: 3rem 0 .6rem; padding-top: 1.5rem; border-top: 1px solid #e5e5e0; }
+  p { margin: .7rem 0; }
+  table { border-collapse: collapse; margin: 1.2rem 0; font-variant-numeric: tabular-nums;
+          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86rem; }
+  th, td { padding: .34rem .7rem; border-bottom: 1px solid #e8e8e3; text-align: right; }
+  th { text-align: right; font-weight: 600; color: #444; border-bottom: 2px solid #ccc; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:hover td { background: #f4f4ef; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88em;
+         background: #f0f0ea; padding: .1em .35em; border-radius: 3px; }
+  strong { font-weight: 650; }
+  ul { margin: .8rem 0; padding-left: 1.3rem; }
+  li { margin: .45rem 0; }
+  footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid #e5e5e0; color: #777;
+           font-size: .85rem; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e8e8e3; background: #14140f; }
+    p.lede { color: #ccc; } h2 { border-top-color: #2c2c26; }
+    th, td { border-bottom-color: #2c2c26; } th { color: #bbb; border-bottom-color: #444; }
+    tr:hover td { background: #1e1e18; } code { background: #23231c; }
+    footer { border-top-color: #2c2c26; color: #888; }
+  }
+</style>
+</head>
+<body>
+<h1>canlab <span>- a CAN bus as a fixed-priority scheduler</span></h1>
+<p class="lede">Arbitration makes the lowest identifier win, so a CAN bus is a non-preemptive
+fixed-priority scheduler and the question "will this frame go out in time" has an exact answer.
+Every number below is generated from the model in this repository.</p>
+
+<h2>A frame&#x27;s cost on the wire</h2>
+<table>
+<thead><tr><th>data, bytes</th><th>bits</th><th>bits, worst-case stuffing</th><th>growth</th><th>at 250 kbit/s, µs</th><th>at 500 kbit/s, µs</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>55</td><td>66</td><td>20.0%</td><td>264.0</td><td>132.0</td></tr>
+<tr><td>2</td><td>63</td><td>76</td><td>20.6%</td><td>304.0</td><td>152.0</td></tr>
+<tr><td>3</td><td>71</td><td>86</td><td>21.1%</td><td>344.0</td><td>172.0</td></tr>
+<tr><td>4</td><td>79</td><td>96</td><td>21.5%</td><td>384.0</td><td>192.0</td></tr>
+<tr><td>5</td><td>87</td><td>106</td><td>21.8%</td><td>424.0</td><td>212.0</td></tr>
+<tr><td>6</td><td>95</td><td>116</td><td>22.1%</td><td>464.0</td><td>232.0</td></tr>
+<tr><td>7</td><td>103</td><td>126</td><td>22.3%</td><td>504.0</td><td>252.0</td></tr>
+<tr><td>8</td><td>111</td><td>136</td><td>22.5%</td><td>544.0</td><td>272.0</td></tr>
+</tbody></table>
+<h2>The worked set</h2>
+<table>
+<thead><tr><th>frame</th><th>data, bytes</th><th>period, ms</th><th>cost, µs</th><th>blocking, µs</th><th>response, µs</th><th>of deadline</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1</td><td>10</td><td>132.0</td><td>272.0</td><td>404.0</td><td>4.0%</td></tr>
+<tr><td>2</td><td>2</td><td>20</td><td>152.0</td><td>272.0</td><td>556.0</td><td>2.8%</td></tr>
+<tr><td>3</td><td>4</td><td>50</td><td>192.0</td><td>272.0</td><td>748.0</td><td>1.5%</td></tr>
+<tr><td>4</td><td>8</td><td>100</td><td>272.0</td><td>0.0</td><td>748.0</td><td>0.7%</td></tr>
+</tbody></table>
+<p>Total utilisation 2.7% against the rate-monotonic bound of 75.7%. The bound passes this set too; it is far too lightly loaded to separate the two tests. The set where they disagree is the one in the tolerance section.</p>
+<h2>Clock tolerance is a threshold</h2>
+<p>This set runs at 98.7% utilisation, above the rate-monotonic bound of 75.7%, and at zero tolerance the exact test still passes it (888.0 µs against a 900.0 µs deadline).</p>
+<table>
+<thead><tr><th>clock tolerance</th><th>response, µs</th><th>deadline, µs</th><th>verdict</th></tr></thead>
+<tbody>
+<tr><td>0.0%</td><td>888.0</td><td>900.0</td><td>meets</td></tr>
+<tr><td>0.1%</td><td>888.9</td><td>899.1</td><td>meets</td></tr>
+<tr><td>0.2%</td><td>889.8</td><td>898.2</td><td>meets</td></tr>
+<tr><td>0.3%</td><td>890.7</td><td>897.3</td><td>meets</td></tr>
+<tr><td>0.4%</td><td>891.6</td><td>896.4</td><td>meets</td></tr>
+<tr><td>0.5%</td><td>892.4</td><td>895.5</td><td>meets</td></tr>
+<tr><td>0.6%</td><td>893.3</td><td>894.6</td><td>meets</td></tr>
+<tr><td>0.7%</td><td><strong>refused</strong> (100.1% load)</td><td>893.7</td><td><strong>no answer</strong></td></tr>
+</tbody></table>
+<p>The tolerance here widens every transmission by (1+ε) and shortens every deadline by (1-ε): a bracket, not the standard&#x27;s own tolerance formula, which is named in Limits.</p>
+<p>The table stops at 0.7% because the model refuses it: there the set asks for 100.1% of the bus, and a converged fixed point on an overload is not evidence of anything. With the guard lifted the same row returns 1564.9 µs - every higher-priority frame counted twice, because the iteration crosses a period boundary - and that number, 75% above the deadline, is an overload&#x27;s answer rather than a schedule&#x27;s. An earlier draft of this table printed it as a deadline miss. The refusal was the correct answer, and the check that reads the load is what caught it.</p>
+<p>What the valid rows show is a threshold rather than a slope: from 0.0% to 0.6% the response grows by 5 µs while the deadline shrinks by 5 µs, and the margin is spent linearly, until there is none. A design that lands in the last valid row has no margin left for the tolerance it was analysed with, and no way to tell from the row itself.</p>
+<h2>What priority assignment moves</h2>
+<p>Over all 24 assignments of the four identifiers, the lowest-priority frame&#x27;s response takes exactly one value: 748.0 µs, and the highest-priority frame&#x27;s takes 3: 404.0, 424.0, 464.0 µs. Assignments that miss a deadline: 0 of 24.</p>
+<p>The lowest frame&#x27;s answer does not move because no period in this set is short enough for any frame to be released twice inside its response window: the interference is the plain sum of the other three costs whatever the order. The highest frame&#x27;s answer moves only by its blocking term, which is the longest frame now below it - 222, 192 or 158 µs. Priority order therefore does not decide who is late here; the total load does.</p>
+<h2>Limits</h2>
+<ul>
+<li><strong>The tolerance model is a bracket, not the standard.</strong> CAN&#x27;s own worst-case transmission time with oscillator tolerance is a longer expression, and the schedulability analysis that goes with it (Davis, Burns, Bril and Lukkien, Real-Time Systems 35:239-272, 2007, which corrects the 1995 analysis) accounts for the tolerance per frame and per bit differently. The (1+ε)/(1-ε) widening here is conservative in the direction that matters for a go/no-go answer and wrong in detail; a design that needs the exact figure needs the published formula, not this one.</li>
+<li><strong>Error frames are not modelled.</strong> A node that detects an error transmits an error frame and the frame is retried, which adds time this analysis does not charge. A bus with a failing node is not described by these numbers.</li>
+<li><strong>The analysis assumes the bus empties between busy periods</strong> - total utilisation below 100%. Above that the fixed point can still converge for one busy period while the queue never drains, so a converged answer is not by itself a proof of schedulability there. <code>canlab.check</code> refuses a set at or above 100%.</li>
+<li><strong>Only standard 11-bit frames.</strong> Extended 29-bit frames cost more overhead and the stuffing region is longer; nothing here computes them.</li>
+<li><strong>The data field is 0 to 8 bytes</strong> and the model refuses more. CAN FD, with its longer payloads and its separate arbitration and data bit rates, is a different frame entirely and is not this model.</li>
+<li><strong>One bus, one bit rate.</strong> No gateways, no bridges, no mixed-rate segments.</li>
+<li><strong>Worst case, not typical.</strong> Every number here is the case where every interfering frame arrives at the worst possible instant. Real traffic is usually better and never worse, which is what makes the bound useful, and it says nothing about jitter or about how often the worst case happens.</li>
+</ul>
+<footer>Generated by <code>python3 -m canlab.page</code> from the same blocks the README
+carries. Checked by <code>python3 -m canlab.check</code>.</footer>
+</body>
+</html>
