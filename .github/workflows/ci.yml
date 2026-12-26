@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # `canlab.check` is the whole claim in one command: it runs the suite, regenerates every block
+      # from the model, and fails if the README or docs/index.html disagree with the generator.
+      # Nothing to install - the model and the checks are standard library only.
+      - name: the README and the page are what the model produces
+        run: python3 -m canlab.check

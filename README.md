@@ -1,5 +1,9 @@
 # canlab
 
+<p align="center">
+  <img alt="ci" src="https://github.com/youssef-volt/canlab/actions/workflows/ci.yml/badge.svg">
+</p>
+
 A CAN bus is a shared wire with a priority rule built into the wiring, and this repository answers
 the one timing question that follows from it: will a frame be sent before its next copy is due. The
 rule is arbitration. Every node that wants the bus sends its identifier from the most significant
@@ -121,7 +125,8 @@ The tables in this file are output, not source. To confirm the repository is con
 
 which runs the suite, regenerates every block from the model, and fails if the README disagrees with
 the generator, if a section writes no block, if a block no section owns is present, or if
-`docs/index.html` is not what the page builder produces from the same blocks. To regenerate both
+`docs/index.html` is not what the page builder produces from the same blocks. That command is also the whole of `.github/workflows/ci.yml`, so the badge above is
+this check running on every push rather than a claim about it. To regenerate both
 after a change to the model:
 
     python3 -m canlab.bench render   # what the blocks should say
